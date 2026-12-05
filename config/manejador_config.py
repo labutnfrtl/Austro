@@ -1,14 +1,20 @@
-import os
 import json
+import os
 import shutil
+from typing import Any
 
-BASE_DIR = os.path.dirname(__file__)  # te da el path absoluto de config/
+BASE_DIR = os.path.dirname(__file__)
+DEFAULT_CONFIG_PATH = os.path.join(BASE_DIR, "config.json")
+DEFAULT_EXAMPLE_PATH = os.path.join(BASE_DIR, "config.example.json")
 
-def merge_dicts(ejemplo, actual):
+
+def merge_dicts(ejemplo: dict[str, Any], actual: dict[str, Any]) -> bool:
     """
     Fusiona recursivamente dos diccionarios:
-    - agrega claves que falten en 'actual'
-    - si la clave existe y es un dict, hace merge recursivo
+    - Agrega claves que falten en 'actual'.
+    - Si la clave existe y ambos valores son dicts, aplica merge recursivo.
+
+    Retorna True si se modificó 'actual', False en caso contrario.
     """
     actualizado = False
     for key, value in ejemplo.items():
@@ -21,7 +27,10 @@ def merge_dicts(ejemplo, actual):
     return actualizado
 
 
-def inicializar_config(path_config=os.path.join(BASE_DIR, "config.json"),path_ejemplo=os.path.join(BASE_DIR, "config.example.json")):
+def inicializar_config(
+    path_config: str = DEFAULT_CONFIG_PATH,
+    path_ejemplo: str = DEFAULT_EXAMPLE_PATH,
+) -> dict[str, Any]:
     """
     Verifica si config.json existe. Si no existe, lo crea a partir del ejemplo.
     Si existe, agrega las claves que falten del ejemplo sin borrar las existentes.
@@ -31,19 +40,21 @@ def inicializar_config(path_config=os.path.join(BASE_DIR, "config.json"),path_ej
             shutil.copy(path_ejemplo, path_config)
             print(f"[INFO] '{path_config}' creado a partir de '{path_ejemplo}'.")
         else:
-            raise FileNotFoundError(f"No se encontró '{path_config}' ni '{path_ejemplo}'.")
+            raise FileNotFoundError(
+                f"No se encontró '{path_config}' ni '{path_ejemplo}'."
+            )
 
-    with open(path_config, "r") as f:
-        config = json.load(f)
+    with open(path_config, "r", encoding="utf-8") as archivo_config:
+        config = json.load(archivo_config)
 
-    with open(path_ejemplo, "r") as f:
-        ejemplo = json.load(f)
+    with open(path_ejemplo, "r", encoding="utf-8") as archivo_ejemplo:
+        ejemplo = json.load(archivo_ejemplo)
 
     se_actualizo = merge_dicts(ejemplo, config)
 
-# Si hubo cambios, los guardamos
     if se_actualizo:
-        with open(path_config, "w") as f:
-            json.dump(config, f, indent=4)
+        with open(path_config, "w", encoding="utf-8") as archivo_config:
+            json.dump(config, archivo_config, indent=4)
         print("[INFO] Se actualizaron claves faltantes en 'config.json'.")
+
     return config

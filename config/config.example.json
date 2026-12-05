@@ -1,12 +1,9 @@
 {
-
-    "arduino":{
-        "puerto":"",
-        "baudrate":9600   
+    "arduino": {
+        "puerto": "",
+        "baudrate": 9600
     },
-
-    "entorno":{
-    "sin_conexion":true    
+    "entorno": {
+        "sin_conexion": true
     }
-
 }
