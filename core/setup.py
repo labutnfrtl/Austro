@@ -1,8 +1,11 @@
-from database.constructor_db import inicializar_db
 import time
 
-def setup():
-    
+from database.constructor_db import inicializar_db
+
+ESPERA_INICIALIZACION_SEG = 5
+
+
+def setup() -> None:
+    """Inicializa la base de datos y espera a que quede disponible."""
     inicializar_db()
-    time.sleep(5)  # Espera para asegurar que la base de datos esté lista
-    
+    time.sleep(ESPERA_INICIALIZACION_SEG)

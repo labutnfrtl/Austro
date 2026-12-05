@@ -1,30 +1,29 @@
+from core.lector_sensores import (
+    ID_SENSOR_LDR,
+    INDICE_LDR,
+    leer_trama_con_reintentos,
+)
 from database.ldr import insertar_datos_LDR
-import hardware.arduino as dato
-import time
 
-def cargar_datos_LDR(max_reintentos=3, espera=2):
+
+def cargar_datos_LDR(max_reintentos: int = 3, espera: float = 2) -> bool:
     """
     Lee los datos de luz desde el Arduino
     y los almacena en la base de datos con timestamp automático.
     Reintenta si no recibe datos válidos.
     """
-    intentos = 0
-    while intentos < max_reintentos:
-        array = dato.leer_datos()
-        if array and len(array) >= 1:
-            try:
-                # Convertir el dato a float
-                ldr_value = float(array[8])
-                
-                # Insertar datos en la tabla LDR (con idSensor 2)
-                insertar_datos_LDR(6, ldr_value)
-                return True  # Éxito
-            except Exception as e:
-                print(f"Error al convertir o insertar datos: {e}")
-                return False
-        else:
-            print(f"Intento {intentos+1}: No se recibieron datos válidos del Arduino. Reintentando en {espera} segundos...")
-            time.sleep(espera)
-            intentos += 1
-    print("No se pudieron obtener datos válidos del Arduino después de varios intentos.")
-    return False
+    trama = leer_trama_con_reintentos(
+        INDICE_LDR + 1,
+        max_reintentos=max_reintentos,
+        espera=espera,
+    )
+    if trama is None:
+        return False
+
+    try:
+        ldr_value = float(trama[INDICE_LDR])
+        insertar_datos_LDR(ID_SENSOR_LDR, ldr_value)
+        return True
+    except Exception as exc:
+        print(f"Error al convertir o insertar datos: {exc}")
+        return False
