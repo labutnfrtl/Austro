@@ -1,6 +1,7 @@
 import unittest
-import re
+
 from hardware.arduino import leer_datos
+
 
 class TestArduinoLectura(unittest.TestCase):
     def test_formato_general(self):
@@ -24,8 +25,9 @@ class TestArduinoLectura(unittest.TestCase):
                 self.assertRegex(
                     valor,
                     r"^-?\d+(\.\d+)?$",
-                    msg=f"Valor inválido: {valor}"
+                    msg=f"Valor inválido: {valor}",
                 )
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     unittest.main()
