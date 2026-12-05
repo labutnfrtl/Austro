@@ -1,11 +1,12 @@
-import time
-import sqlite3
-from .db import conectar
+from contextlib import closing
 
-def crear_tabla_TH():
-    conexion = conectar()
-    cursor = conexion.cursor()
-    cursor.execute('''
+from .db import conectar, ejecutar_con_reintentos, ejecutar_sentencia
+
+
+def crear_tabla_TH() -> None:
+    """Crea la tabla TemperaturaHumedad si no existe."""
+    ejecutar_sentencia(
+        """
         CREATE TABLE IF NOT EXISTS TemperaturaHumedad (
             idSensor INTEGER,
             temperatura REAL,
@@ -13,50 +14,39 @@ def crear_tabla_TH():
             fecha_hora TEXT DEFAULT (datetime('now', 'localtime')),
             FOREIGN KEY (idSensor) REFERENCES Sensor(idSensor)
         )
-    ''')
-    conexion.commit()
-    conexion.close()
+        """
+    )
 
-def insertar_datos_TH(idSensor, temperatura, humedad, reintentos=5, espera=1):
+
+def insertar_datos_TH(
+    idSensor: int,
+    temperatura: float,
+    humedad: float,
+    reintentos: int = 5,
+    espera: float = 1,
+) -> None:
     """
     Inserta datos en la tabla TemperaturaHumedad.
     Reintenta si la base de datos está bloqueada.
     """
-    intento = 0
-    while intento < reintentos:
-        try:
-            with conectar(timeout=10) as conexion:
-                cursor = conexion.cursor()
-                cursor.execute('''
-                    INSERT INTO TemperaturaHumedad (idSensor, temperatura, humedad)
-                    VALUES (?, ?, ?)
-                ''', (idSensor, temperatura, humedad))
-                conexion.commit()
-            return  # Éxito
-        except sqlite3.OperationalError as e:
-            if "database is locked" in str(e):
-                print(f"[DB] Base de datos bloqueada, reintentando ({intento+1}/{reintentos})...")
-                time.sleep(espera)
-                intento += 1
-            else:
-                print(f"[DB] Error inesperado: {e}")
-                raise
-        except Exception as e:
-            print(f"[DB] Error al insertar datos: {e}")
-            raise
-    print("[DB] No se pudo insertar datos después de varios intentos por base de datos bloqueada.")
+    ejecutar_con_reintentos(
+        """
+        INSERT INTO TemperaturaHumedad (idSensor, temperatura, humedad)
+        VALUES (?, ?, ?)
+        """,
+        (idSensor, temperatura, humedad),
+        reintentos=reintentos,
+        espera=espera,
+    )
 
-def obtener_datos_TH():
-    conexion = conectar()
-    cursor = conexion.cursor()
-    cursor.execute('SELECT * FROM TemperaturaHumedad')
-    datos = cursor.fetchall()
-    conexion.close()
-    return datos
 
-def limpiar_tabla_TH():
-    conexion = conectar()
-    cursor = conexion.cursor()
-    cursor.execute('DELETE FROM TemperaturaHumedad')
-    conexion.commit()
-    conexion.close()
+def obtener_datos_TH() -> list[tuple]:
+    """Retorna todos los registros almacenados en TemperaturaHumedad."""
+    with closing(conectar()) as conexion:
+        cursor = conexion.execute("SELECT * FROM TemperaturaHumedad")
+        return cursor.fetchall()
+
+
+def limpiar_tabla_TH() -> None:
+    """Elimina todos los registros de la tabla TemperaturaHumedad."""
+    ejecutar_sentencia("DELETE FROM TemperaturaHumedad")
